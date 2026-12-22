@@ -249,6 +249,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          # Zephyr main needs a newer pyelftools than the image ships.
+          python3 -m pip install --upgrade pyelftools
           west build -p auto -b native_sim iolinki-master/samples/iolink_master
 
   sbom-tools:

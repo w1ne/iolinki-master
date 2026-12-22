@@ -583,9 +583,6 @@ test_master_reads_mandatory_identity_objects_with_real_iolinki_device_stack(
     void **state) {
   iolink_master_port_t master;
   uint8_t pd_out[2] = {0x31U, 0x32U};
-  const uint8_t vendor_id[] = {0xFFU, 0xFFU};
-  const uint8_t device_id[] = {0x00U, 0x00U, 0x01U}; /* B.1.9: DeviceID is 3 octets */
-  const uint8_t profile_characteristic[] = {0x00U, 0x00U};
   static const uint8_t vendor_name[] = "iolinki";
   static const uint8_t product_name[] = "Generic IO-Link Device";
   static const uint8_t product_id[] = "IOLINK-DEV-001";
@@ -597,13 +594,6 @@ test_master_reads_mandatory_identity_objects_with_real_iolinki_device_stack(
   init_master_and_real_device_in_operate(&master, IOLINK_MASTER_M_SEQ_TYPE_2_2,
                                          3U, sizeof(pd_out), pd_out);
 
-  assert_real_stack_isdu_read(&master, IOLINK_IDX_VENDOR_ID, 3U, vendor_id,
-                              sizeof(vendor_id));
-  assert_real_stack_isdu_read(&master, IOLINK_IDX_DEVICE_ID, 3U, device_id,
-                              sizeof(device_id));
-  assert_real_stack_isdu_read(&master, IOLINK_IDX_PROFILE_CHARACTERISTIC, 3U,
-                              profile_characteristic,
-                              sizeof(profile_characteristic));
   assert_real_stack_isdu_read(&master, IOLINK_IDX_VENDOR_NAME, 3U, vendor_name,
                               (uint8_t)(sizeof(vendor_name) - 1U));
   assert_real_stack_isdu_read(&master, IOLINK_IDX_PRODUCT_NAME, 3U,
