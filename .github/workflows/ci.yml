@@ -283,7 +283,16 @@ jobs:
           path: labwired-core
           submodules: recursive
 
-      - name: Overlay current master stack into LabWired
+      # Both ends must speak the same framing. LabWired pins an older device
+      # release, so test against the same device branch as cmake-ctest.
+      - name: Checkout iolinki device stack
+        uses: actions/checkout@v4
+        with:
+          repository: w1ne/iolinki
+          ref: develop
+          path: iolinki-device
+
+      - name: Overlay current master and device stacks into LabWired
         run: |
           set -euo pipefail
           rm -rf labwired-core/third_party/iolinki-master
@@ -292,7 +301,11 @@ jobs:
             --exclude .git \
             --exclude build \
             -cf - . | tar -C labwired-core/third_party/iolinki-master -xf -
-          git -C labwired-core status --short -- third_party/iolinki-master
+          rm -rf labwired-core/third_party/iolinki
+          mkdir -p labwired-core/third_party/iolinki
+          tar -C iolinki-device --exclude .git -cf - . \
+            | tar -C labwired-core/third_party/iolinki -xf -
+          git -C labwired-core status --short -- third_party
 
       - name: Install Rust
         uses: dtolnay/rust-toolchain@1.95.0
