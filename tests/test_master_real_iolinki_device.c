@@ -667,6 +667,34 @@ static void test_master_reads_diagnostic_objects_with_real_iolinki_device_stack(
                               zero_error_stats, sizeof(zero_error_stats));
 }
 
+/* TYPE_1_1 is the one typed layout whose read requests still carry OD; without
+ * it the device waits for the missing octet and every acyclic service hangs. */
+static void
+test_master_type_1_1_acyclic_reads_with_real_iolinki_device_stack(
+    void **state) {
+  iolink_master_port_t master;
+  uint8_t pd_out[1] = {0x42U};
+  static const uint8_t vendor_name[] = "iolinki";
+  iolink_master_event_t events[2];
+  uint8_t count = 0U;
+
+  (void)state;
+
+  init_master_and_real_device_in_operate(&master, IOLINK_MASTER_M_SEQ_TYPE_1_1,
+                                         1U, sizeof(pd_out), pd_out);
+  assert_real_stack_isdu_read(&master, IOLINK_IDX_VENDOR_NAME, 1U, vendor_name,
+                              (uint8_t)(sizeof(vendor_name) - 1U));
+
+  iolink_event_trigger(iolink_device_get_events_ctx(&g_device_ctx),
+                       IOLINK_EVENT_COMM_TIMING, IOLINK_EVENT_TYPE_WARNING);
+  drive_real_stack_cycle(&master, 1U, 200U);
+  assert_int_equal(
+      drive_real_stack_read_event_details(&master, 1U, events, 2U, &count),
+      IOLINK_MASTER_STATUS_OK);
+  assert_int_equal(count, 1U);
+  assert_int_equal(events[0].code, IOLINK_EVENT_COMM_TIMING);
+}
+
 static void
 test_master_reads_and_acks_events_with_real_iolinki_device_stack(void **state) {
   iolink_master_port_t master;
@@ -820,6 +848,8 @@ static void test_master_observes_real_device_access_locks(void **state) {
 
 int main(void) {
   const struct CMUnitTest tests[] = {
+      cmocka_unit_test(
+          test_master_type_1_1_acyclic_reads_with_real_iolinki_device_stack),
       cmocka_unit_test(
           test_master_conformance_matrix_with_real_iolinki_device_stack),
       cmocka_unit_test(
