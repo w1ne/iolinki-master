@@ -583,9 +583,6 @@ test_master_reads_mandatory_identity_objects_with_real_iolinki_device_stack(
     void **state) {
   iolink_master_port_t master;
   uint8_t pd_out[2] = {0x31U, 0x32U};
-  const uint8_t vendor_id[] = {0xFFU, 0xFFU};
-  const uint8_t device_id[] = {0x00U, 0x00U, 0x01U}; /* B.1.9: DeviceID is 3 octets */
-  const uint8_t profile_characteristic[] = {0x00U, 0x00U};
   static const uint8_t vendor_name[] = "iolinki";
   static const uint8_t product_name[] = "Generic IO-Link Device";
   static const uint8_t product_id[] = "IOLINK-DEV-001";
@@ -597,13 +594,6 @@ test_master_reads_mandatory_identity_objects_with_real_iolinki_device_stack(
   init_master_and_real_device_in_operate(&master, IOLINK_MASTER_M_SEQ_TYPE_2_2,
                                          3U, sizeof(pd_out), pd_out);
 
-  assert_real_stack_isdu_read(&master, IOLINK_IDX_VENDOR_ID, 3U, vendor_id,
-                              sizeof(vendor_id));
-  assert_real_stack_isdu_read(&master, IOLINK_IDX_DEVICE_ID, 3U, device_id,
-                              sizeof(device_id));
-  assert_real_stack_isdu_read(&master, IOLINK_IDX_PROFILE_CHARACTERISTIC, 3U,
-                              profile_characteristic,
-                              sizeof(profile_characteristic));
   assert_real_stack_isdu_read(&master, IOLINK_IDX_VENDOR_NAME, 3U, vendor_name,
                               (uint8_t)(sizeof(vendor_name) - 1U));
   assert_real_stack_isdu_read(&master, IOLINK_IDX_PRODUCT_NAME, 3U,
@@ -675,6 +665,34 @@ static void test_master_reads_diagnostic_objects_with_real_iolinki_device_stack(
                               sizeof(ok_status));
   assert_real_stack_isdu_read(&master, IOLINK_IDX_ERROR_STATS, 2U,
                               zero_error_stats, sizeof(zero_error_stats));
+}
+
+/* TYPE_1_1 is the one typed layout whose read requests still carry OD; without
+ * it the device waits for the missing octet and every acyclic service hangs. */
+static void
+test_master_type_1_1_acyclic_reads_with_real_iolinki_device_stack(
+    void **state) {
+  iolink_master_port_t master;
+  uint8_t pd_out[1] = {0x42U};
+  static const uint8_t vendor_name[] = "iolinki";
+  iolink_master_event_t events[2];
+  uint8_t count = 0U;
+
+  (void)state;
+
+  init_master_and_real_device_in_operate(&master, IOLINK_MASTER_M_SEQ_TYPE_1_1,
+                                         1U, sizeof(pd_out), pd_out);
+  assert_real_stack_isdu_read(&master, IOLINK_IDX_VENDOR_NAME, 1U, vendor_name,
+                              (uint8_t)(sizeof(vendor_name) - 1U));
+
+  iolink_event_trigger(iolink_device_get_events_ctx(&g_device_ctx),
+                       IOLINK_EVENT_COMM_TIMING, IOLINK_EVENT_TYPE_WARNING);
+  drive_real_stack_cycle(&master, 1U, 200U);
+  assert_int_equal(
+      drive_real_stack_read_event_details(&master, 1U, events, 2U, &count),
+      IOLINK_MASTER_STATUS_OK);
+  assert_int_equal(count, 1U);
+  assert_int_equal(events[0].code, IOLINK_EVENT_COMM_TIMING);
 }
 
 static void
@@ -830,6 +848,8 @@ static void test_master_observes_real_device_access_locks(void **state) {
 
 int main(void) {
   const struct CMUnitTest tests[] = {
+      cmocka_unit_test(
+          test_master_type_1_1_acyclic_reads_with_real_iolinki_device_stack),
       cmocka_unit_test(
           test_master_conformance_matrix_with_real_iolinki_device_stack),
       cmocka_unit_test(

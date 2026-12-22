@@ -395,6 +395,15 @@ static inline uint8_t iolink_master_od_len_for_type(iolink_master_m_seq_type_t t
     }
 }
 
+/** @brief Return the OD octets a typed read request carries.
+ *
+ * Annex A read requests carry none. TYPE_1_1 is the exception: the device stack
+ * keeps its legacy layout, which has the OD octet in both directions. */
+static inline uint8_t iolink_master_read_od_len_for_type(iolink_master_m_seq_type_t type)
+{
+    return (type == IOLINK_MASTER_M_SEQ_TYPE_1_1) ? iolink_master_od_len_for_type(type) : 0U;
+}
+
 /** @brief Test whether a port's response deadline has elapsed at @p now_100us. */
 static inline bool iolink_master_response_due_at(const iolink_master_port_t* port,
                                                  uint32_t now_100us)
