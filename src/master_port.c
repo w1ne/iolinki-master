@@ -1017,7 +1017,10 @@ void iolink_master_process_at(iolink_master_port_t* port, uint32_t now_100us, bo
         }
 
         if (iolink_master_startup_validation_required(&iolink_master_port_state(port)->config) &&
-            !iolink_master_port_state(port)->device_info.valid) {
+            (!iolink_master_port_state(port)->device_info.valid ||
+             ((iolink_master_port_state(port)->config.inspection_level ==
+               IOLINK_MASTER_INSPECTION_IDENTICAL) &&
+              !iolink_master_port_state(port)->device_info.serial_valid))) {
             ret = iolink_master_read_device_info(port);
             if (ret == IOLINK_MASTER_STATUS_PENDING) {
                 return;

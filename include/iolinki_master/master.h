@@ -127,8 +127,12 @@ typedef enum
      * Reserved Direct Parameter Page 1 ProcessData descriptor (Table B.6):
      * BYTE = 1 with Length 0/1, or BYTE = 0 with Length 17..31.
      */
-    IOLINK_MASTER_PARAM_ERR_PD_DESCRIPTOR = -8
+    IOLINK_MASTER_PARAM_ERR_PD_DESCRIPTOR = -8,
+    IOLINK_MASTER_PARAM_ERR_SERIAL = -9 /**< IDENTICAL: SerialNumber mismatch. */
 } iolink_master_parameter_result_t;
+
+/** @brief Maximum SerialNumber length (StringT, ISDU index 0x0015). */
+#define IOLINK_MASTER_SERIAL_MAX_LEN 16U
 
 /**
  * @brief Device-identity inspection level, per the IO-Link port configuration
@@ -137,15 +141,16 @@ typedef enum
  * NO_CHECK establishes communication without comparing the device identity.
  * TYPE_COMP requires the connected device's VendorID and DeviceID to match the
  * configured expected values (a type-compatible device). IDENTICAL additionally
- * requires the device SerialNumber to match; the SerialNumber leg is not yet
- * wired here (it lives in ISDU index 0x0015, not Direct Parameter Page 1), so
- * IDENTICAL currently enforces the same VendorID/DeviceID check as TYPE_COMP.
+ * requires the device SerialNumber (ISDU index 0x0015) to equal
+ * @c expected_serial / @c expected_serial_len exactly. During start-up the
+ * master reads the SerialNumber after Direct Parameter Page 1; a failed read or
+ * a mismatch puts the port in the ERROR state.
  */
 typedef enum
 {
     IOLINK_MASTER_INSPECTION_NO_CHECK = 0,  /**< Link up without identity comparison. */
     IOLINK_MASTER_INSPECTION_TYPE_COMP = 1, /**< Require matching VendorID/DeviceID. */
-    IOLINK_MASTER_INSPECTION_IDENTICAL = 2  /**< As TYPE_COMP (SerialNumber leg not yet wired). */
+    IOLINK_MASTER_INSPECTION_IDENTICAL = 2  /**< TYPE_COMP plus matching SerialNumber. */
 } iolink_master_inspection_level_t;
 
 /** @brief Result codes specific to ISDU services. */
@@ -239,6 +244,8 @@ typedef struct
     iolink_master_inspection_level_t inspection_level; /**< Identity inspection level to enforce. */
     uint16_t expected_vendor_id;    /**< Expected VendorID for identity checks. */
     uint32_t expected_device_id;    /**< Expected DeviceID for identity checks. */
+    uint8_t expected_serial_len;    /**< Expected SerialNumber length (IDENTICAL only). */
+    uint8_t expected_serial[IOLINK_MASTER_SERIAL_MAX_LEN]; /**< Expected SerialNumber octets. */
     uint8_t response_timeout_100us; /**< Device response deadline, in 100us units. */
     /**
      * ISDU response watchdog (ISDUTime, 7.3.6.3 / Table 102), in 100us units.
@@ -346,6 +353,9 @@ typedef struct
     uint8_t pd_out_len;            /**< Decoded output process-data length, in bytes. */
     uint16_t vendor_id;            /**< Device VendorID. */
     uint32_t device_id;            /**< Device DeviceID. */
+    bool serial_valid;             /**< True once the SerialNumber (0x0015) has been read. */
+    uint8_t serial_len;            /**< SerialNumber length in octets. */
+    uint8_t serial[IOLINK_MASTER_SERIAL_MAX_LEN]; /**< SerialNumber octets (not terminated). */
 } iolink_master_device_info_t;
 
 /** @} */ /* end of Diagnostics, timing & device info */
@@ -363,10 +373,10 @@ typedef struct
  * array reference plus port count.
  */
 #define IOLINK_MASTER_PORT_STORAGE_BUDGET_SIZE \
-    1312U /**< Auditing budget for port storage, in bytes. */
+    1344U /**< Auditing budget for port storage, in bytes. */
 #define IOLINK_MASTER_CONTROLLER_STORAGE_BUDGET_SIZE \
     32U /**< Auditing budget for controller storage, in bytes. */
-#define IOLINK_MASTER_PORT_STORAGE_SIZE 1312U /**< Actual port opaque storage size, in bytes. */
+#define IOLINK_MASTER_PORT_STORAGE_SIZE 1344U /**< Actual port opaque storage size, in bytes. */
 #define IOLINK_MASTER_CONTROLLER_STORAGE_SIZE \
     32U /**< Actual controller opaque storage size, in bytes. */
 

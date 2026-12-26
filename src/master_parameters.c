@@ -328,8 +328,9 @@ int iolink_master_validate_config_against_device_info(const iolink_master_device
     /*
      * Device identity check. Any inspection level other than NO_CHECK rejects a
      * device whose VendorID/DeviceID differ from the configured expected values.
-     * The SerialNumber leg that distinguishes IDENTICAL from TYPE_COMP is a
-     * documented follow-up (it is not carried in Direct Parameter Page 1).
+     * IDENTICAL additionally compares the SerialNumber (ISDU 0x0015, read by the
+     * start-up sequence); until it has been read the result is PENDING, so an
+     * unread serial can never pass.
      */
     if (config->inspection_level != IOLINK_MASTER_INSPECTION_NO_CHECK) {
         if (info->vendor_id != config->expected_vendor_id) {
@@ -337,6 +338,17 @@ int iolink_master_validate_config_against_device_info(const iolink_master_device
         }
         if (info->device_id != config->expected_device_id) {
             return IOLINK_MASTER_PARAM_ERR_DEVICE_ID;
+        }
+    }
+
+    if (config->inspection_level == IOLINK_MASTER_INSPECTION_IDENTICAL) {
+        if (!info->serial_valid) {
+            return IOLINK_MASTER_STATUS_PENDING;
+        }
+        if ((config->expected_serial_len > IOLINK_MASTER_SERIAL_MAX_LEN) ||
+            (info->serial_len != config->expected_serial_len) ||
+            (memcmp(info->serial, config->expected_serial, info->serial_len) != 0)) {
+            return IOLINK_MASTER_PARAM_ERR_SERIAL;
         }
     }
 
