@@ -342,7 +342,7 @@ static void test_read_isdu_polls_while_device_is_busy(void** state)
     uint8_t data[8] = {0U};
     uint8_t len = sizeof(data);
     static const uint8_t response[] = {0xD4U, 0x12U, 0x34U, 0xF2U};
-    uint8_t od = 0U;
+    uint8_t od[3] = {0U};
     uint8_t flowctrl = 0U;
     bool read = false;
 
@@ -350,7 +350,7 @@ static void test_read_isdu_polls_while_device_is_busy(void** state)
 
     enter_operate(&port);
     assert_int_equal(iolink_master_read_isdu(&port, 0x0010U, 0U, data, &len), 1);
-    iolink_master_isdu_fill_od(&port, &od, 3U);
+    iolink_master_isdu_fill_od(&port, od, 3U);
 
     /* Table A.14: 0x00 No Service and 0x01 Busy keep the poll going. */
     iolink_master_isdu_on_od(&port, (const uint8_t[]){0x00U}, 1U);

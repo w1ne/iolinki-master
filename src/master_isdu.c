@@ -491,19 +491,38 @@ int iolink_master_read_device_info(iolink_master_port_t* port)
     uint8_t page[IOLINK_MASTER_DPP1_LEN];
     uint8_t len = sizeof(page);
     int ret;
+    iolink_master_port_state_t* state;
 
     if (port == NULL) {
         return IOLINK_MASTER_ERR_INVALID_ARG;
     }
 
-    ret = iolink_master_read_isdu(port, IOLINK_IDX_DIRECT_PARAMETERS_1, 0U, page, &len);
-    if (ret != 0) {
-        return ret;
+    state = iolink_master_port_state(port);
+    if (!state->device_info.valid) {
+        ret = iolink_master_read_isdu(port, IOLINK_IDX_DIRECT_PARAMETERS_1, 0U, page, &len);
+        if (ret != 0) {
+            return ret;
+        }
+
+        ret = iolink_master_apply_direct_parameter_page1(port, page, len);
+        if (ret != 0) {
+            return ret;
+        }
     }
 
-    ret = iolink_master_apply_direct_parameter_page1(port, page, len);
-    if (ret != 0) {
-        return ret;
+    /* IDENTICAL also needs the SerialNumber, which Direct Parameter Page 1 lacks. */
+    if ((state->config.inspection_level == IOLINK_MASTER_INSPECTION_IDENTICAL) &&
+        !state->device_info.serial_valid) {
+        uint8_t serial[IOLINK_MASTER_SERIAL_MAX_LEN];
+        uint8_t serial_len = sizeof(serial);
+
+        ret = iolink_master_read_isdu(port, IOLINK_IDX_SERIAL_NUMBER, 0U, serial, &serial_len);
+        if (ret != 0) {
+            return ret;
+        }
+        (void) memcpy(state->device_info.serial, serial, serial_len);
+        state->device_info.serial_len = serial_len;
+        state->device_info.serial_valid = true;
     }
 
     return iolink_master_validate_device_info(port);

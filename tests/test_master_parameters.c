@@ -417,14 +417,30 @@ static void test_validate_config_against_device_info_enforces_device_identity(vo
     assert_int_equal(iolink_master_validate_config_against_device_info(&info, &config),
                      IOLINK_MASTER_PARAM_ERR_DEVICE_ID);
 
-    /* IDENTICAL enforces the same VendorID/DeviceID match today. */
+    /* IDENTICAL keeps the VendorID/DeviceID match and adds the SerialNumber. */
     config.inspection_level = IOLINK_MASTER_INSPECTION_IDENTICAL;
     config.expected_device_id = 0x56789AU;
-    assert_int_equal(iolink_master_validate_config_against_device_info(&info, &config),
-                     IOLINK_MASTER_STATUS_OK);
     config.expected_vendor_id = 0x0000U;
     assert_int_equal(iolink_master_validate_config_against_device_info(&info, &config),
                      IOLINK_MASTER_PARAM_ERR_VENDOR_ID);
+    config.expected_vendor_id = 0x1234U;
+    /* An unread serial never passes. */
+    assert_int_equal(iolink_master_validate_config_against_device_info(&info, &config),
+                     IOLINK_MASTER_STATUS_PENDING);
+    info.serial_valid = true;
+    info.serial_len = 3U;
+    memcpy(info.serial, "S-1", 3U);
+    config.expected_serial_len = 3U;
+    memcpy(config.expected_serial, "S-1", 3U);
+    assert_int_equal(iolink_master_validate_config_against_device_info(&info, &config),
+                     IOLINK_MASTER_STATUS_OK);
+    config.expected_serial[2] = '2';
+    assert_int_equal(iolink_master_validate_config_against_device_info(&info, &config),
+                     IOLINK_MASTER_PARAM_ERR_SERIAL);
+    config.expected_serial[2] = '1';
+    config.expected_serial_len = 2U;
+    assert_int_equal(iolink_master_validate_config_against_device_info(&info, &config),
+                     IOLINK_MASTER_PARAM_ERR_SERIAL);
 }
 
 static void test_validate_device_info_enforces_configured_identity_on_port(void** state)

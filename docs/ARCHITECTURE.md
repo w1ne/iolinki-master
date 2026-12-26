@@ -27,7 +27,7 @@ under `src/`.**
 
 - Public users allocate `iolink_master_port_t` (per port) or
   `iolink_master_controller_t` (per multi-port controller). These are unions sized
-  by audited budgets — `IOLINK_MASTER_PORT_STORAGE_SIZE` (1312 B) and
+  by audited budgets — `IOLINK_MASTER_PORT_STORAGE_SIZE` (1344 B) and
   `IOLINK_MASTER_CONTROLLER_STORAGE_SIZE` (32 B) — giving embedded integrators a
   fixed, auditable RAM ceiling and keeping the ABI heap-free and caller-owned.
 - The real layout lives in `src/master_internal.h` and is reached only through

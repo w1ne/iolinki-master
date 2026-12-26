@@ -82,7 +82,7 @@ PD-out size. `get_pd_in` returns `PENDING` until valid PD has arrived.
 - `iolink_master_get_device_info(port, &info)` / `iolink_master_read_device_info(port)`.
 - `iolink_master_validate_device_info(port)` — VendorID/DeviceID vs configured
   expectations at the selected `inspection_level` (`NO_CHECK` / `TYPE_COMP` /
-  `IDENTICAL`; the SerialNumber leg of `IDENTICAL` is not yet wired).
+  `IDENTICAL`; `IDENTICAL` also compares the SerialNumber (ISDU 0x0015) against `expected_serial`).
 - `iolink_master_select_config_from_device_info(&info, &config)` and
   `iolink_master_validate_config_against_device_info(&info, &config)`.
 - `iolink_master_decode_min_cycle_time_100us(octet)` — MasterCycleTime octet →100µs.

@@ -95,13 +95,13 @@ attacker; what it guarantees is that malformed or hostile Device traffic is
     grep anchors `vendor_id`/`device_id` compare at the identity check). A mismatch
     is rejected with `PARAM_ERR_VENDOR_ID` / `PARAM_ERR_DEVICE_ID` before the port
     is allowed into OPERATE with that Device.
-  - **Honest limit:** `IDENTICAL` inspection is meant to additionally bind the
-    Device SerialNumber (ISDU index 0x0015). That leg is **not yet wired**; today
-    `IDENTICAL` enforces the same VendorID/DeviceID check as `TYPE_COMP`
-    (documented at the `iolink_master_inspection_level_t` enum in `master.h`, and in
-    [`IMPLEMENTATION_STATUS.md`](../IMPLEMENTATION_STATUS.md) "Device identity"). A
-    Device that clones a VendorID/DeviceID pair is not distinguished from the
-    genuine unit. This is an identity gap, not a memory-safety gap.
+  - **`IDENTICAL` (v1.1.1+):** additionally binds the Device SerialNumber (ISDU
+    index 0x0015), read at start-up and compared with `expected_serial`; a
+    mismatch is `PARAM_ERR_SERIAL` and latches the port ERROR. **Honest limit:**
+    the SerialNumber is a device-reported string, not an authenticated
+    credential, so a Device that clones VendorID, DeviceID and SerialNumber is
+    still not distinguished from the genuine unit. Versions before 1.1.1 did not
+    check the SerialNumber under `IDENTICAL`.
 
 ### T — Tampering (modified, replayed, or forged Device frames)
 
@@ -203,9 +203,9 @@ Stated plainly, because a threat model that hides gaps is marketing:
    [`PHY_BOUNDARY.md`](../PHY_BOUNDARY.md), [`HARDWARE_VALIDATION.md`](../HARDWARE_VALIDATION.md)).
    A timing or adapter defect could admit or misclassify traffic this model assumes
    is rejected. Official IO-Link master conformance has **not** been run.
-2. **Identity is inspection-level, not cryptographic, and `IDENTICAL` is partial.**
-   The SerialNumber leg (ISDU 0x0015) that distinguishes `IDENTICAL` from
-   `TYPE_COMP` is not wired. A VendorID/DeviceID-cloning Device is not detected.
+2. **Identity is inspection-level, not cryptographic.**
+   `IDENTICAL` compares VendorID, DeviceID and SerialNumber (ISDU 0x0015) as
+   reported by the Device; a Device that clones all three is not detected.
 3. **Physical protection is the countermeasure.** Per 10.512 §6 and 10.502,
    spoofing/tampering/disclosure on the C/Q wire are mitigated physically at
    SL-C 1. The master product's user documentation should carry that

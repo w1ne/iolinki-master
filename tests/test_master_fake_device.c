@@ -789,6 +789,46 @@ static void test_fake_device_keeps_startup_page_and_application_object(void** st
     assert_int_equal(data[1], 0x4BU);
 }
 
+/** @brief Start a port with IDENTICAL inspection on a fresh fake device (serial "SN-0042"). */
+static iolink_master_state_t identical_startup_state(const char* expected_serial)
+{
+    iolink_master_port_t port;
+    iolink_master_config_t config = g_config;
+    uint8_t i;
+
+    /* Same VendorID/DeviceID throughout; only the SerialNumber (0x0015) differs. */
+    reset_fixture(NULL);
+    fake_iolink_device_set_direct_parameter_page1(10U, 0x03U, 0x08U, 0x00U, 0x1234U, 0x56789AU);
+    fake_iolink_device_set_isdu_object(IOLINK_IDX_SERIAL_NUMBER, 0U, (const uint8_t*)"SN-0042", 7U);
+    config.inspection_level = IOLINK_MASTER_INSPECTION_IDENTICAL;
+    config.expected_vendor_id = 0x1234U;
+    config.expected_device_id = 0x56789AU;
+    config.expected_serial_len = (uint8_t)strlen(expected_serial);
+    memcpy(config.expected_serial, expected_serial, config.expected_serial_len);
+
+    assert_int_equal(iolink_master_init(&port, fake_iolink_device_phy(), &config), 0);
+    for(i = 0U; i < 160U; i++)
+    {
+        assert_int_equal(iolink_master_tick_event(&port, IOLINK_MASTER_TICK_CYCLE_DUE), 0);
+        (void)iolink_master_tick_event(&port, IOLINK_MASTER_TICK_NONE);
+        if((iolink_master_get_state(&port) == IOLINK_MASTER_STATE_OPERATE) ||
+           (iolink_master_get_state(&port) == IOLINK_MASTER_STATE_ERROR))
+        {
+            break;
+        }
+    }
+    return iolink_master_get_state(&port);
+}
+
+static void test_identical_inspection_checks_device_serial_number(void** state)
+{
+    (void)state;
+
+    assert_int_equal(identical_startup_state("SN-0042"), IOLINK_MASTER_STATE_OPERATE);
+    assert_int_equal(identical_startup_state("SN-0043"), IOLINK_MASTER_STATE_ERROR);
+    assert_int_equal(identical_startup_state("SN-004"), IOLINK_MASTER_STATE_ERROR);
+}
+
 int main(void)
 {
     const struct CMUnitTest tests[] = {
@@ -827,6 +867,8 @@ int main(void)
         cmocka_unit_test_setup(test_fake_device_direct_parameter_profile_selects_compatible_config,
                                reset_fixture),
         cmocka_unit_test_setup(test_fake_device_keeps_startup_page_and_application_object,
+                               reset_fixture),
+        cmocka_unit_test_setup(test_identical_inspection_checks_device_serial_number,
                                reset_fixture),
     };
 
