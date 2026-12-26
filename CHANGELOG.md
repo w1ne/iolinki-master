@@ -7,14 +7,42 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.1] - 2026-12-26
+
+Patch release: two framing fixes that missed v1.1.0 plus the `IDENTICAL`
+inspection fix. Rebuild consumers against the updated headers
+(`IOLINK_MASTER_PORT_STORAGE_SIZE` grew from 1312 to 1344 bytes).
+
 ### Fixed
-- **Streaming M-sequence request framing (wire change).** Read requests now
+- **`IDENTICAL` inspection now checks the SerialNumber.** Previously `IDENTICAL`
+  behaved like `TYPE_COMP` (VendorID/DeviceID only). With
+  `inspection_level = IOLINK_MASTER_INSPECTION_IDENTICAL` the start-up sequence
+  reads the device SerialNumber (ISDU index 0x0015) after Direct Parameter Page 1
+  and requires it to equal `config.expected_serial` /
+  `config.expected_serial_len` exactly. A mismatch (or a failed read) latches the
+  port ERROR; `iolink_master_validate_config_against_device_info()` returns the
+  new `IOLINK_MASTER_PARAM_ERR_SERIAL` (-9), or `STATUS_PENDING` while the
+  serial is unread. **Behaviour change:** existing `IDENTICAL` users must now set
+  `expected_serial`/`expected_serial_len`; an unset (empty) expectation matches
+  only a device that reports an empty SerialNumber.
+  New fields: `config.expected_serial[16]`, `config.expected_serial_len`,
+  `device_info.serial[16]`, `serial_len`, `serial_valid`.
+
+### Included from post-1.1.0 master (framing fixes, PR #30 and #31)
+- **Streaming M-sequence request framing (wire change, #30).** Read requests now
   carry no On-request Data octets: a typed read is `MC + CKT + PD-out`, while a
   write is `MC + CKT + PD-out + OD`. This fixes ISDU and diagnosis reads that
   previously appended zero OD octets, and aligns the master with the device
-  stack and Annex A.
+  stack and Annex A. TYPE_1_1 read requests keep their OD octet (#31), matching
+  the device stack's legacy TYPE_1_1 layout.
 - The per-type OD width now follows Table A.10: TYPE_1_2 uses 2 OD octets,
   TYPE_1_V uses 8, TYPE_2_V uses 2, and the remaining types use 1.
+
+### Tests
+- Added serial-match/mismatch regression tests for `IDENTICAL`; fixed an
+  undersized OD buffer in `test_read_isdu_polls_while_device_is_busy` that
+  AddressSanitizer reported.
+
 ## [1.1.0] - 2026-10-17
 
 ### Added
@@ -192,7 +220,9 @@ for the honest gap list).
 - **Project baseline**: dual-license model (GPLv3 + commercial), coordinated-disclosure
   `SECURITY.md`, and `.clang-format` / `.editorconfig`.
 
-[Unreleased]: https://github.com/w1ne/iolinki-master/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/w1ne/iolinki-master/compare/v1.1.1...HEAD
+[1.1.1]: https://github.com/w1ne/iolinki-master/compare/v1.1.0...v1.1.1
+[1.1.0]: https://github.com/w1ne/iolinki-master/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/w1ne/iolinki-master/compare/v0.2.0...v1.0.0
 [0.2.0]: https://github.com/w1ne/iolinki-master/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/w1ne/iolinki-master/releases/tag/v0.1.0

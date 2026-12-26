@@ -295,6 +295,12 @@ architectural blocker between a protocol test harness and a real master runtime.
 
 ## Release Retrospective
 
+### v1.1.1 — 2026-12-26
+
+- `IDENTICAL` inspection now reads and compares the device SerialNumber
+  (ISDU 0x0015) in addition to VendorID/DeviceID.
+- Streaming M-sequence request framing fixes (#30, #31) shipped; they missed v1.1.0.
+
 ### v1.1.0 — 2026-10-17
 
 Completed in this release (since v1.0.0; see CHANGELOG for the authoritative
